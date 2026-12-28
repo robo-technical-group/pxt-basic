@@ -1,6 +1,12 @@
 
 > Open this page at [https://robo-technical-group.github.io/pxt-basic/](https://robo-technical-group.github.io/pxt-basic/)
 
+# BASIC REPL environment for MakeCode arcade
+
+This implementation of BASIC is inspired by Tiny BASIC Extended
+<https://whippleway.com> and Color BASIC for the
+Radio Shack / Tandy Color Computer.
+
 ## Use as Extension
 
 This repository can be added as an **extension** in MakeCode.
