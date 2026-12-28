@@ -1,5 +1,5 @@
 {
-    "name": "basic",
+    "name": "BASIC REPL",
     "dependencies": {
         "device": "*"
     },
@@ -19,5 +19,5 @@
     "supportedTargets": [
         "arcade"
     ],
-    "preferredEditor": "blocksprj"
+    "preferredEditor": "tsprj"
 }
