@@ -1,14 +1,17 @@
 {
     "name": "BASIC REPL",
     "dependencies": {
-        "device": "*"
+        "device": "*",
+        "Text Console": "github:robo-technical-group/pxt-textconsole#v1.1.0"
     },
     "files": [
         "main.blocks",
         "main.ts",
         "README.md",
         "assets.json",
-        "flowcharts.md"
+        "flowcharts.md",
+        "basic.ts",
+        "enums.ts"
     ],
     "testFiles": [
         "test.ts"
