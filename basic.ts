@@ -1,38 +1,93 @@
+/**
+ * MakeCode BASIC
+ * Adapted from Tiny BASIC Extended and the various Color BASICs
+ * Uses 16-bit integers
+ */
 namespace basic {
-    const MSG_WEL: string = "Tiny BASIC Extended for MakeCode Arcade"
+    const BASIC_VERSION: string = "0.0"
+    const MSG_WEL: string = "Tiny BASIC Extended for MakeCode Arcade v. " + BASIC_VERSION
     const MSG_STOP: string = "STOP at line "
     const MSG_ERR0: string = "Error "
     const MSG_ERR1: string = "  at line "
+    const PROMPT: string = ">"
+    const RAM_SIZE: number = 26*2 // RAM size in bytes
     
+    let currLine: string = ""
     let state: BasicState = BasicState.None
+    let ram: Buffer = Buffer.create(RAM_SIZE)
 
     function cold_init(): void {
-        state = BasicState.Init
+        TextConsole.enable(null, NumberFormat.UInt16LE,
+            CursorStyle.Block, true)
+        // Copy initializaiton data to RAM
+        ram.fill(0)
+    }
+
+    function getline(): void {
+        TextConsole.setCharsAtCursor(PROMPT)
+        currLine = ""
+        state = BasicState.Getline
     }
 
     export function init(): void {
         state = BasicState.Init
-        // Print welcome message
         cold_init()
-        // Newline
+        TextConsole.setCharsAtCursor(MSG_WEL, null, true)
+        TextConsole.moveCursorToNextLine()
+        warm_start()
+    }
+
+    function processInput(): void {
+        game.showLongText("Process input: /" + currLine + "/",
+            DialogLayout.Full)
+        // Translate keywords
+        // Newline (not necessary)
+        // Test: Command or statement?
+        // If a command, execute it
+        // If a statement, insert it
+        warm_start()
     }
 
     function warm_init(): void {
-
+        // Nothing for now.
     }
 
     export function warm_start(): void {
+        state = BasicState.Init
         warm_init()
-        // Newline
-        // Getline
-        // Translate keywords
-        // Newline
-        // Test: Command or statement?
-        // If a command, go execute it
-        // If a statement, insert it
+        TextConsole.moveCursorToNextLine()
+        getline()
+        // On CR, processInput() runs.
     }
 
     /* Game loop functions */
-    TextConsole.enable(null, NumberFormat.UInt16LE,
-        CursorStyle.Block)
+    KeyboardInput.onCharTyped((chars: string) => {
+        if (state == BasicState.Getline) {
+            currLine += chars
+        }
+    })
+
+    KeyboardInput.onKeyPressed((key: browserEvents.Key) => {
+        if (state == BasicState.Getline) {
+            switch (key) {
+                case browserEvents.Key.Backspace:
+                    if (currLine.length > 0) {
+                        currLine = currLine.substr(0, currLine.length - 1)
+                    }
+                    break
+
+                case browserEvents.Key.Enter:
+                    state = BasicState.ProcessInput
+                    break
+            }
+        }
+    })
+
+    game.onUpdate(() => {
+        switch (state) {
+            case BasicState.ProcessInput:
+                processInput()
+                break
+        }
+    })
 }
