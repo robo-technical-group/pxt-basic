@@ -9,8 +9,10 @@ namespace basic {
     const MSG_STOP: string = "STOP at line "
     const MSG_ERR0: string = "Error "
     const MSG_ERR1: string = "  at line "
+    const NUM_SIZE: NumberFormat = NumberFormat.Int16LE
+    const NUM_VARS: number = 26
     const PROMPT: string = ">"
-    const RAM_SIZE: number = 26*2 // RAM size in bytes
+    const RAM_SIZE: number = NUM_VARS * Buffer.sizeOfNumberFormat(NUM_SIZE) // RAM size in bytes
     
     let currLine: string = ""
     let state: BasicState = BasicState.None
