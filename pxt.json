@@ -2,7 +2,7 @@
     "name": "BASIC REPL",
     "dependencies": {
         "device": "*",
-        "Text Console": "github:robo-technical-group/pxt-textconsole#v1.1.0"
+        "Text Console": "github:robo-technical-group/pxt-textconsole#v1.3.0"
     },
     "files": [
         "main.blocks",

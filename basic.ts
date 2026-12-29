@@ -1,7 +1,7 @@
 /**
  * MakeCode BASIC
  * Adapted from Tiny BASIC Extended and the various Color BASICs
- * Uses 16-bit integers
+ * Uses 16-bit integers (for now)
  */
 namespace basic {
     const BASIC_VERSION: string = "0.0"
@@ -32,6 +32,7 @@ namespace basic {
     export function init(): void {
         state = BasicState.Init
         cold_init()
+        TextConsole.setNonPrintableCharacters("`")
         TextConsole.setCharsAtCursor(MSG_WEL, null, true)
         TextConsole.moveCursorToNextLine()
         warm_start()
@@ -78,6 +79,10 @@ namespace basic {
 
                 case browserEvents.Key.Enter:
                     state = BasicState.ProcessInput
+                    break
+
+                case browserEvents.Key.BackTick:
+                    warm_start()
                     break
             }
         }
