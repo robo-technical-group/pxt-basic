@@ -13,8 +13,13 @@ namespace basic {
     const NUM_VARS: number = 26
     const PROMPT: string = ">"
     const RAM_SIZE: number = NUM_VARS * Buffer.sizeOfNumberFormat(NUM_SIZE) // RAM size in bytes
-    
+    const TOKEN_MARKER: number = 1 << 15
+
+    let currLabel: number = 0
     let currLine: string = ""
+    let currLineIndex: number = -1
+    let err: number = -1
+    let parsedLine: string = ""
     let state: BasicState = BasicState.None
     let ram: Buffer = Buffer.create(RAM_SIZE)
 
@@ -31,6 +36,39 @@ namespace basic {
         state = BasicState.Getline
     }
 
+    function getKeyword(start: number): number {
+        // Should be skipping spaces already, but test anyway.
+        if (currLine[start] == " ") {
+            return -1
+        }
+        let toReturn: number = -1
+        let exactMatch: boolean = false
+        let candidateFound: boolean = false
+        let keywordEndIndex: number = start
+        do {
+            exactMatch = false
+            candidateFound = false
+            let currKeyword = currLine.substr(
+                start, keywordEndIndex - start + 1
+            ).toUpperCase()
+            for (
+                let i: number = 0;
+                i < KEYWORDS.length;
+                i++
+            ) {
+                if (currKeyword == KEYWORDS[i]) {
+                    exactMatch = true
+                    toReturn = i
+                    break
+                } else if (KEYWORDS[i].substr(0, currKeyword.length) == currKeyword) {
+                    candidateFound = true
+                }
+            }
+            keywordEndIndex++
+        } while (!exactMatch && candidateFound)
+        return toReturn
+    }
+
     export function init(): void {
         state = BasicState.Init
         cold_init()
@@ -41,14 +79,87 @@ namespace basic {
     }
 
     function processInput(): void {
-        game.showLongText("Process input: /" + currLine + "/",
-            DialogLayout.Full)
-        // Translate keywords
-        // Newline (not necessary)
-        // Test: Command or statement?
-        // If a command, execute it
-        // If a statement, insert it
+        /* game.showLongText("Process input: /" + currLine + "/",
+            DialogLayout.Full) */
+        tokenize()
+        let msg: string = `Input: /${currLine}/\n` + 
+            `Label: ${currLabel}\n \nText: `
+        for (let c of currLine) {
+            msg += c.charCodeAt(0) + " "
+        }
+        msg += "\n \nTokens: "
+        for (let c of parsedLine) {
+            let cc: number = c.charCodeAt(0)
+            if (cc >= TOKEN_MARKER) {
+                msg += "T" + (cc - TOKEN_MARKER) + " "
+            } else {
+                msg += c.charCodeAt(0) + " "
+            }
+        }
+        game.showLongText(msg, DialogLayout.Full)
+        if (currLabel == -1) {
+            // Command: Execute it
+        } else {
+            // Statement: Insert it
+        }
         warm_start()
+    }
+
+    function tokenize(): void {
+        currLabel = -1
+        parsedLine = ""
+        currLineIndex = 0
+        currLine = currLine.trim()
+        // Test for line number at start of line.
+        let firstChar: string = currLine[0]
+        if (firstChar >= "0" && firstChar <= "9") {
+            let labelLastIndex: number = 1
+            while (
+                currLine[labelLastIndex] >= "0" &&
+                currLine[labelLastIndex] <= "9"
+            ) {
+                labelLastIndex++
+            }
+            currLabel = parseInt(currLine.substr(0, labelLastIndex))
+            currLineIndex = labelLastIndex
+        }
+        // Skip past spaces after line number.
+        while (currLine[currLineIndex] == " ") {
+            currLineIndex++
+        }
+        while (currLineIndex < currLine.length) {
+            if (currLine[currLineIndex] == " ") {
+                // Copy spaces.
+                parsedLine += " "
+                currLineIndex++
+            } else if (currLine[currLineIndex] == '"') {
+                // Copy string literal as-is.
+                let endString: number = currLine.indexOf('"', currLineIndex + 1)
+                if (endString == -1) {
+                    err = 5
+                    currLineIndex = currLine.length
+                } else {
+                    parsedLine += currLine.substr(currLineIndex, endString - currLineIndex + 1)
+                    currLineIndex = endString + 1
+                }
+            } else {
+                let keywordSearch: number = getKeyword(currLineIndex)
+                if (keywordSearch > -1) {
+                    let token: string = String.fromCharCode(
+                        TOKEN_MARKER | keywordSearch
+                    )
+                    parsedLine += token
+                    currLineIndex += KEYWORDS[keywordSearch].length
+                } else {
+                    // Copy current character as-is.
+                    parsedLine += currLine[currLineIndex]
+                    currLineIndex++
+                }
+            }
+        }
+        if (err > -1) {
+            state = BasicState.Error
+        }
     }
 
     function warm_init(): void {
