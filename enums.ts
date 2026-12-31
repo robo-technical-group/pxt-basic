@@ -5,6 +5,8 @@ enum BasicState {
     ProcessInput, // Process input
     Command, // Command / Editor mode
     Execute, // RUN mode
+    ProcessImmediate, // Process current line
+    InsertLine, // Insert current line into program
     Error, // Parse or runtime error
 }
 

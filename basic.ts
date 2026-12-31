@@ -23,11 +23,20 @@ namespace basic {
     let state: BasicState = BasicState.None
     let ram: Buffer = Buffer.create(RAM_SIZE)
 
-    function cold_init(): void {
+    function coldInit(): void {
         TextConsole.enable(null, NumberFormat.UInt16LE,
             CursorStyle.Block, true)
         // Copy initializaiton data to RAM
         ram.fill(0)
+    }
+
+    function commandProcessor(): void {
+        let cmd: number = parsedLine.charCodeAt(0)
+        if (cmd < TOKEN_MARKER) {
+            // No token; process as LET.
+        } else {
+            // Run command represented by token.
+        }
     }
 
     function getline(): void {
@@ -71,11 +80,15 @@ namespace basic {
 
     export function init(): void {
         state = BasicState.Init
-        cold_init()
+        coldInit()
         TextConsole.setNonPrintableCharacters("`")
         TextConsole.setCharsAtCursor(MSG_WEL, null, true)
         TextConsole.moveCursorToNextLine()
-        warm_start()
+        warmStart()
+    }
+
+    function insertLine(): void {
+
     }
 
     function processInput(): void {
@@ -98,11 +111,11 @@ namespace basic {
         }
         game.showLongText(msg, DialogLayout.Full)
         if (currLabel == -1) {
-            // Command: Execute it
+            state = BasicState.ProcessImmediate
         } else {
-            // Statement: Insert it
+            state = BasicState.InsertLine
         }
-        warm_start()
+        warmStart()
     }
 
     function tokenize(): void {
@@ -162,13 +175,13 @@ namespace basic {
         }
     }
 
-    function warm_init(): void {
+    function warmInit(): void {
         // Nothing for now.
     }
 
-    export function warm_start(): void {
+    export function warmStart(): void {
         state = BasicState.Init
-        warm_init()
+        // warmInit() // Empty; skip unnecessary function call.
         TextConsole.moveCursorToNextLine()
         getline()
         // On CR, processInput() runs.
@@ -194,8 +207,9 @@ namespace basic {
                     state = BasicState.ProcessInput
                     break
 
+                // Using backtick until Browser Events supports the ESC key.
                 case browserEvents.Key.BackTick:
-                    warm_start()
+                    warmStart()
                     break
             }
         }
@@ -203,6 +217,14 @@ namespace basic {
 
     game.onUpdate(() => {
         switch (state) {
+            case BasicState.InsertLine:
+                insertLine()
+                break
+
+            case BasicState.ProcessImmediate:
+                commandProcessor()
+                break
+
             case BasicState.ProcessInput:
                 processInput()
                 break
