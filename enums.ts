@@ -10,6 +10,31 @@ enum BasicState {
     Error, // Parse or runtime error
 }
 
+enum BasicToken {
+    Repeat, // 0
+    Let, // 1
+    If, // 2
+    Then, // 3
+    Goto, // 4
+    Gosub, // 5
+    Return, // 6
+    Print, // 7
+    PrintQ, // 8
+    Input, // 9
+    Run, // 10
+    Rem, // 11
+    Dim, // 12
+    Read, // 13
+    ClearScreen, // 14
+    List, // 15
+    Stop, // 16
+    New, // 17
+    Load, // 18
+    Random, // 19
+    Poke, // 20
+    Peek, // 21
+}
+
 namespace basic {
     export const KEYWORDS: string[] = [
         "RPT", // 0
@@ -20,18 +45,29 @@ namespace basic {
         "GOSUB", // 5
         "RETURN", // 6
         "PRINT", // 7
-        "INPUT", // 8
-        "RUN", // 9
-        "REM", // 10
-        "DIM", // 11
-        "READ", // 12
-        "CLR", // 13
-        "LIST", // 14
-        "STOP", // 15
-        "NEW", // 16
-        "LOAD", // 17
-        "RND", // 18
-        "POKE", // 19
-        "PEEK", // 20
+        "?", // 8
+        "INPUT", // 9
+        "RUN", // 10
+        "REM", // 11
+        "DIM", // 12
+        "READ", // 13
+        "CLR", // 14
+        "LIST", // 15
+        "STOP", // 16
+        "NEW", // 17
+        "LOAD", // 18
+        "RND", // 19
+        "POKE", // 20
+        "PEEK", // 21
     ]
+
+    export interface NumberVariable {
+        id: string
+        value: number
+    }
+
+    export interface LineNumbers {
+        label: number
+        index: number
+    }
 }

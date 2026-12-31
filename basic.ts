@@ -1,7 +1,6 @@
 /**
  * MakeCode BASIC
  * Adapted from Tiny BASIC Extended and the various Color BASICs
- * Uses 16-bit integers (for now)
  */
 namespace basic {
     const BASIC_VERSION: string = "0.0"
@@ -9,33 +8,69 @@ namespace basic {
     const MSG_STOP: string = "STOP at line "
     const MSG_ERR0: string = "Error "
     const MSG_ERR1: string = "  at line "
-    const NUM_SIZE: NumberFormat = NumberFormat.Int16LE
-    const NUM_VARS: number = 26
     const PROMPT: string = ">"
-    const RAM_SIZE: number = NUM_VARS * Buffer.sizeOfNumberFormat(NUM_SIZE) // RAM size in bytes
     const TOKEN_MARKER: number = 1 << 15
 
     let currLabel: number = 0
     let currLine: string = ""
     let currLineIndex: number = -1
+    let dirtySort: boolean = true // Line numbers need to be sorted.
     let err: number = -1
+    let numericVars: NumberVariable[]
     let parsedLine: string = ""
+    let parsedLineIndex: number = -1
+    let programLabels: LineNumbers[]
+    let programLines: string[]
+    let sortedLabels: number[] // Indices of programLabels sorted by line number
     let state: BasicState = BasicState.None
-    let ram: Buffer = Buffer.create(RAM_SIZE)
 
     function coldInit(): void {
         TextConsole.enable(null, NumberFormat.UInt16LE,
             CursorStyle.Block, true)
         // Copy initializaiton data to RAM
-        ram.fill(0)
+        numericVars = []
+        programLabels = []
+        programLines = []
+        dirtySort = true
     }
 
     function commandProcessor(): void {
-        let cmd: number = parsedLine.charCodeAt(0)
+        let cmd: number = parsedLine.charCodeAt(parsedLineIndex)
+        let token: BasicToken = cmd - TOKEN_MARKER
         if (cmd < TOKEN_MARKER) {
             // No token; process as LET.
+            token = BasicToken.Let
         } else {
-            // Run command represented by token.
+            parsedLineIndex++
+        }
+        switch (token) {
+            case BasicToken.New:
+                coldInit()
+                warmStart()
+                break
+
+            case BasicToken.List:
+                list()
+                warmStart()
+                break
+
+            case BasicToken.Run:
+                // Start statement processor.
+                break
+
+            default:
+                // Warm start for now; throw error after full implementation.
+                warmStart()
+                break
+        }
+    }
+
+    function currLineSkipSpaces(): void {
+        while (
+            currLineIndex < currLine.length &&
+            currLine[currLineIndex] == " "
+        ) {
+            currLineIndex++
         }
     }
 
@@ -78,6 +113,27 @@ namespace basic {
         return toReturn
     }
 
+    /**
+     * Return number at current location in the parsed line.
+     */
+    function getNumber(): number {
+        parsedLineSkipSpaces()
+        if (parsedLineIndex >= parsedLine.length) {
+            return NaN
+        }
+        let start: number = parsedLineIndex
+        let end: number = start
+        while (
+            end < parsedLine.length &&
+            parsedLine[end] >= "0" &&
+            parsedLine[end] <= "9"
+        ) {
+            end++
+        }
+        parsedLineIndex = end
+        return parseInt(parsedLine.substr(start, end - start))
+    }
+
     export function init(): void {
         state = BasicState.Init
         coldInit()
@@ -88,7 +144,61 @@ namespace basic {
     }
 
     function insertLine(): void {
+    }
 
+    function list(): void {
+        if (programLabels.length == 0) {
+            return
+        }
+        if (dirtySort) {
+            sortLabels()
+        }
+        // Get requested start line.
+        let initLineNumber: number = 0
+        if (parsedLineIndex < parsedLine.length) {
+            initLineNumber = getNumber()
+        }
+        if (isNaN(initLineNumber)) {
+            err = 13
+            state = BasicState.Error
+            return
+        }
+        let currSortedIndex: number = 0
+        while (programLabels[sortedLabels[currSortedIndex]].label < initLineNumber) {
+            currSortedIndex++
+        }
+        while (
+            currSortedIndex < programLabels.length &&
+            state == BasicState.ProcessImmediate
+        ) {
+            printProgramLine(sortedLabels[currSortedIndex])
+            currSortedIndex++
+        }
+        warmStart()
+    }
+
+    function parsedLineSkipSpaces(): void {
+        while (
+            parsedLineIndex < parsedLine.length &&
+            parsedLine[parsedLineIndex] == " "
+        ) {
+            parsedLineIndex++
+        }
+    }
+
+    function printProgramLine(programLabelIndex: number) {
+        let label: LineNumbers = programLabels[programLabelIndex]
+        let line: string = programLines[label.index]
+        let outString: string = label + " "
+        for (let c of line) {
+            if (c.charCodeAt(0) < TOKEN_MARKER) {
+                outString += c
+            } else {
+                outString += KEYWORDS[c.charCodeAt(0) - TOKEN_MARKER]
+            }
+        }
+        TextConsole.setCharsAtCursor(outString, null, true)
+        TextConsole.moveCursorToNextLine()
     }
 
     function processInput(): void {
@@ -115,7 +225,21 @@ namespace basic {
         } else {
             state = BasicState.InsertLine
         }
-        warmStart()
+    }
+
+    function sortLabels(): void {
+        sortedLabels = []
+        for (
+            let i: number = 0;
+            i < programLabels.length;
+            i++
+        ) {
+            sortedLabels.push(i)
+        }
+        sortedLabels.sort((index1: number, index2: number) => {
+            return programLabels[index1].label -
+                programLabels[index2].label
+        })
     }
 
     function tokenize(): void {
@@ -137,9 +261,7 @@ namespace basic {
             currLineIndex = labelLastIndex
         }
         // Skip past spaces after line number.
-        while (currLine[currLineIndex] == " ") {
-            currLineIndex++
-        }
+        currLineSkipSpaces()
         while (currLineIndex < currLine.length) {
             if (currLine[currLineIndex] == " ") {
                 // Copy spaces.
@@ -170,6 +292,7 @@ namespace basic {
                 }
             }
         }
+        parsedLineIndex = 0
         if (err > -1) {
             state = BasicState.Error
         }
